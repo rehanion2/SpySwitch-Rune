@@ -1,10 +1,99 @@
-_build/
-_logs/
-spyswitch-rust/**/target/
+# SpySwitch consolidated bundle — local Git ignores (GitHub share)
+
+# Never commit repository internals
+.git/
+_ship/
+
+# Raw transcript dump: 190 MB, exceeds GitHub's 100 MB per-file limit; stays local in the bundle.
+transcripts/MAIN-SESSION-RAW.jsonl.gz
+
+# SpySwitch release pipeline outputs and local build caches
+_build/spyswitch-release/
+_build/target-*/
+_build/release-repo/
+_build/test-update/
+_build/ghostty-*/
+_build/zig-*/
+_build/__pycache__/
+_build/libghostty-vt-source.tar.gz
+/SpySwitch.exe
+spyswitch-rust/packages/desktop/target/debug/
+
+# ---- SPYHOP workspace: GitHub-shareable source only ----
+# Runtime state / credentials / generated desktop builds
+SPYHOP/opencode-desktop/userdata/
+SPYHOP/opencode-desktop/dist/
+SPYHOP/opencode-desktop/upstream-src/
+SPYHOP/opencode-desktop/app/
+SPYHOP/work/opencode-dev-src/
+SPYHOP/work/opencode-rune-src/
+SPYHOP/work/opencode-src/
+SPYHOP/work/switch-repo/
+SPYHOP/work/opencode-rust/app/
+SPYHOP/work/opencode-rust/opencode-desktop-win-x64.exe
+SPYHOP/work/opencode-rust/*.exe
+SPYHOP/work/_clone-tools/pack-out/
+SPYHOP/work/spyhop-2.1.2-archive/
+SPYHOP/work/spyhop-extract-check/
+SPYHOP/backups/
+
+# spyswitch-rust build output, caches and nested VCS
 spyswitch-rust/**/.git/
+spyswitch-rust/**/target/
 spyswitch-rust/**/node_modules/
 spyswitch-rust/**/_build/
+spyswitch-rust/**/.cache/
+spyswitch-rust/**/__pycache__/
+spyswitch-rust/**/*.pyc
 spyswitch-rust/**/*.exe
 spyswitch-rust/**/*.pdb
-__pycache__/
-*.pyc
+
+# Dependencies, nested VCS, caches and compiled output
+SPYHOP/**/node_modules/
+SPYHOP/**/.git/
+SPYHOP/**/target/
+SPYHOP/**/release/
+SPYHOP/**/dist/
+SPYHOP/**/.next/
+SPYHOP/**/__pycache__/
+SPYHOP/**/.cache/
+SPYHOP/**/.venv/
+
+# Large binaries, archives, media, databases and logs inside SPYHOP
+SPYHOP/**/*.exe
+SPYHOP/**/*.dll
+SPYHOP/**/*.asar
+SPYHOP/**/*.rlib
+SPYHOP/**/*.rmeta
+SPYHOP/**/*.pdb
+SPYHOP/**/*.zip
+SPYHOP/**/*.7z
+SPYHOP/**/*.msi
+SPYHOP/**/*.node
+SPYHOP/**/*.ico
+SPYHOP/**/*.icns
+SPYHOP/**/*.dmg
+SPYHOP/**/*.so
+SPYHOP/**/*.dylib
+SPYHOP/**/*.a
+SPYHOP/**/*.lib
+SPYHOP/**/*.obj
+SPYHOP/**/*.pch
+SPYHOP/**/*.bin
+SPYHOP/**/*.png
+SPYHOP/**/*.jpg
+SPYHOP/**/*.jpeg
+SPYHOP/**/*.gif
+SPYHOP/**/*.mp4
+SPYHOP/**/*.webm
+SPYHOP/**/*.wav
+SPYHOP/**/*.mp3
+SPYHOP/**/*.db
+SPYHOP/**/*.sqlite
+SPYHOP/**/*.sqlite3
+SPYHOP/**/*.db-wal
+SPYHOP/**/*.db-shm
+SPYHOP/**/*.log
+
+# Spyhop launcher source icon (referenced by the PyInstaller spec)
+!SPYHOP/work/spyhop-2.1.11-fix/src/assets/spyhop.ico

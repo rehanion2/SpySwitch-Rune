@@ -12,6 +12,18 @@
 
 ---
 
+## Quick start
+
+Run the latest single-file Windows build directly from the workspace root:
+
+```powershell
+.\SpySwitch.exe
+```
+
+`SpySwitch.exe` is the signed-off `v2.7.0` one-file build (GUI subsystem, no console window), with Spyhop, Task List, Later, Voice, and Discord plugins embedded.
+
+---
+
 ## Highlights
 
 - **Rust-native desktop app** — built on [OpenCode (Rune)](https://github.com/anomalyco/opencode) with the SpySwitch app id, purple emblem across app icons, window/taskbar/EXE, and the free-limit banner suppressed.
@@ -38,7 +50,9 @@
 
 | Path | Contents |
 | --- | --- |
+| `SpySwitch.exe` | Latest one-file Windows build (`v2.7.0`, 185 MB) — double-click to launch, no terminal window. |
 | `spyswitch-rust/` | Full Rust desktop source (OpenCode Rune base + SpySwitch changes): `packages/desktop/plugins/{spyhop,task-list,later,voice,discord}`, bounded todo host cache, SpySwitch icons/app id, bundled session-exits plugin. |
+| `scripts/spyswitch/clean-workspace.mjs` | Prunes regenerable build caches (`_build/*` scratch dirs and `target/debug`) without touching source, `SpySwitch.exe`, or the live `target/release-thin` build. Run `node scripts/spyswitch/clean-workspace.mjs --dry-run` first. |
 | `SPYHOP/work/spyhop-2.1.11-fix/` | Patched Spyhop 2.1.11 guard (`src/zen_guard.py`), regression tests, Windows launcher source, manifest, PyInstaller spec. |
 | `config/opencode/plugins/spyhop-session-exits.ts` | Shared bounded-pool Spyhop exit routing plugin for the OpenCode server. |
 | `docs/images/` | README banner, logo, and UI screenshots. |
