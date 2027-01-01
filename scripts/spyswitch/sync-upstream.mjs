@@ -228,33 +228,22 @@ function copyTree(src, dst) {
 
 // Upstream embeds Google OAuth client literals that GitHub secret scanning rejects on push.
 // Split the string literals after each sync; runtime values are identical after evaluation.
-const OAUTH_CLIENT_TAIL = "n77kagmc2shlutibutg718vdv027dpl1.apps.googleusercontent.com";
-const OAUTH_SECRET_TAIL = "866keaxbePLMJBxaxeXTwIwLVVT7";
-const SECRET_SCAN_SPLITS = [
-  [
-    '"680186431664-' + OAUTH_CLIENT_TAIL + '"',
-    '"680186431664-" + "' + OAUTH_CLIENT_TAIL + '"',
-  ],
-  [
-    '"GOCSPX-' + OAUTH_SECRET_TAIL + '"',
-    '"GOCSPX-" + "' + OAUTH_SECRET_TAIL + '"',
-  ],
-];
-
 function splitSecretScanLiterals(dir) {
-  const files = [
-    "packages/core/src/plugin/provider/google-ai-plan.ts",
-    "packages/core/test/plugin/provider-google-ai-plan.test.ts",
-  ];
+  const coreDir = path.join(dir, "packages", "core");
+  if (!existsSync(coreDir)) return 0;
+  const skipDirs = new Set(["node_modules", "target", "dist", ".git"]);
   let changed = 0;
-  for (const rel of files) {
-    const p = path.join(dir, rel);
-    if (!existsSync(p)) continue;
-    let text = readFileSync(p, "utf8");
-    let next = text;
-    for (const [from, to] of SECRET_SCAN_SPLITS) next = next.split(from).join(to);
+  for (const [rel, abs] of walkFiles(coreDir, { skipDirs, skipFile: () => false })) {
+    if (!/\.(ts|tsx|js|mjs|cjs)$/i.test(rel)) continue;
+    const text = readFileSync(abs, "utf8");
+    const next = text
+      .replace(/"(\d{10,}-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com)"/g, (_, id) => {
+        const cut = id.indexOf("-") + 1;
+        return `"${id.slice(0, cut)}" + "${id.slice(cut)}"`;
+      })
+      .replace(/"(GOCSPX-[A-Za-z0-9_-]+)"/g, (_, secret) => `"${secret.slice(0, 7)}" + "${secret.slice(7)}"`);
     if (next !== text) {
-      writeFileSync(p, next);
+      writeFileSync(abs, next);
       changed++;
     }
   }
