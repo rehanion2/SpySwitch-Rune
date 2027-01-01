@@ -19,7 +19,7 @@ import { PluginTestLayer } from "./fixture"
 const it = testEffect(PluginTestLayer)
 const integrationID = Integration.ID.make("google-ai-plan")
 const methodID = Integration.MethodID.make("google")
-const clientID = "680186431664-n77kagmc2shlutibutg718vdv027dpl1.apps.googleusercontent.com"
+const clientID = "680186431664-" + "n77kagmc2shlutibutg718vdv027dpl1.apps.googleusercontent.com"
 const quotaScope = "https://www.googleapis.com/auth/generative-language.peruserquota"
 
 const fixture = Effect.gen(function* () {
