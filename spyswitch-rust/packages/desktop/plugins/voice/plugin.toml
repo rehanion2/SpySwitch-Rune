@@ -1,0 +1,7 @@
+#:schema ../plugin.schema.json
+id = "voice"
+name = "Voice"
+version = "1.0.0"
+contract = "1.0"
+description = "Per-session mic pill for the local voice mode daemon: record, transcribe, and drop an editable draft into the composer"
+capabilities = ["network"]

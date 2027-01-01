@@ -1,0 +1,6 @@
+#:schema ../plugin.schema.json
+id = "task-list"
+name = "Task list"
+version = "1.0.0"
+contract = "1.0"
+description = "The session's latest todo checklist, in a numbered panel on the right"

@@ -1,0 +1,10 @@
+_build/
+_logs/
+spyswitch-rust/**/target/
+spyswitch-rust/**/.git/
+spyswitch-rust/**/node_modules/
+spyswitch-rust/**/_build/
+spyswitch-rust/**/*.exe
+spyswitch-rust/**/*.pdb
+__pycache__/
+*.pyc

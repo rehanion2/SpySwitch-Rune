@@ -1,0 +1,6 @@
+#:schema ../plugin.schema.json
+id = "spyhop"
+name = "Spyhop"
+version = "1.0.0"
+contract = "1.0"
+description = "Usage, running sessions, and recent history, with Spyhop's other controls tucked into Settings"

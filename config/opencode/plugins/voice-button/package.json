@@ -1,0 +1,9 @@
+﻿{
+  "name": "voice-button",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Per-session mic button for OpenCode Desktop, backed by the local voice_mode daemon.",
+  "exports": {
+    "./gui-experimental": "./gui-experimental.cjs"
+  }
+}

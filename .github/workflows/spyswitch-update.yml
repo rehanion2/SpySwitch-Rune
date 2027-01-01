@@ -1,0 +1,156 @@
+name: SpySwitch upstream sync and release
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Upstream anomalyco/opencode tag or commit (blank = latest release)"
+        required: false
+        default: ""
+      force:
+        description: "Build and publish even if the latest upstream version is already released"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spyswitch-update
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  SPYSWITCH_UPSTREAM_REPO: anomalyco/opencode
+
+jobs:
+  sync-build-release:
+    runs-on: windows-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout SpySwitch workspace
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Resolve upstream release
+        id: upstream
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ref = '${{ inputs.ref }}'
+          if (-not $ref) {
+            try {
+              $rel = gh api "repos/$env:SPYSWITCH_UPSTREAM_REPO/releases/latest" | ConvertFrom-Json
+              $ref = $rel.tag_name
+            } catch {
+              $ref = ''
+            }
+          }
+          if (-not $ref) {
+            $tags = git ls-remote --tags --refs "https://github.com/$env:SPYSWITCH_UPSTREAM_REPO.git"
+            $best = $null
+            foreach ($line in $tags) {
+              if ($line -match 'refs/tags/(v?\d+\.\d+\.\d+)$') {
+                $tag = $Matches[1]
+                $ver = [version]($tag.TrimStart('v'))
+                if (-not $best -or $ver -gt $best.Version) {
+                  $best = @{ Tag = $tag; Version = $ver }
+                }
+              }
+            }
+            if ($best) { $ref = $best.Tag }
+          }
+          if (-not $ref) { throw 'Could not resolve upstream release tag' }
+          $version = $ref -replace '^v', ''
+          "ref=$ref" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Upstream ref: $ref (version $version)"
+
+      - name: Check whether this SpySwitch version already exists
+        id: existing
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "v${{ steps.upstream.outputs.version }}"
+          $exists = gh release view $tag --repo "${{ github.repository }}" --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0 -and $exists) {
+            "published=true" >> $env:GITHUB_OUTPUT
+          } else {
+            "published=false" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Install Rust toolchain
+        if: steps.existing.outputs.published == 'false' || inputs.force == true
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.99.1"
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install Zig
+        if: steps.existing.outputs.published == 'false' || inputs.force == true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zigDir = Join-Path $env:RUNNER_TEMP "zig"
+          New-Item -ItemType Directory -Force $zigDir | Out-Null
+          $zip = Join-Path $env:RUNNER_TEMP "zig.zip"
+          Invoke-WebRequest -Uri "https://ziglang.org/download/0.17.0/zig-x86_64-windows-0.17.0.zip" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $zigDir -Force
+          $exe = Get-ChildItem -Path $zigDir -Recurse -Filter "zig.exe" | Select-Object -First 1
+          if (-not $exe) { throw 'zig.exe not found in downloaded archive' }
+          "ZIG=$($exe.FullName)" >> $env:GITHUB_ENV
+          $exe.Directory.FullName | Out-File -FilePath $env:GITHUB_PATH -Append
+
+      - name: Sync upstream with SpySwitch overlay
+        if: steps.existing.outputs.published == 'false' || inputs.force == true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:CARGO_TARGET_DIR = Join-Path $PWD "spyswitch-rust/packages/desktop/target"
+          $env:GHOSTTY_VT_CACHE_DIR = Join-Path $env:RUNNER_TEMP "ghostty-vt-cache"
+          New-Item -ItemType Directory -Force $env:GHOSTTY_VT_CACHE_DIR | Out-Null
+          "CARGO_TARGET_DIR=$env:CARGO_TARGET_DIR" >> $env:GITHUB_ENV
+          "GHOSTTY_VT_CACHE_DIR=$env:GHOSTTY_VT_CACHE_DIR" >> $env:GITHUB_ENV
+          node scripts/spyswitch/sync-upstream.mjs --ref "${{ steps.upstream.outputs.ref }}"
+
+      - name: Build thin+DLL payload and latest.json
+        if: steps.existing.outputs.published == 'false' || inputs.force == true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node scripts/spyswitch/build-update.mjs --version "${{ steps.upstream.outputs.version }}" --out "$env:RUNNER_TEMP/spyswitch-release"
+
+      - name: Publish GitHub Release
+        if: steps.existing.outputs.published == 'false' || inputs.force == true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP "spyswitch-release"
+          $tag = "v${{ steps.upstream.outputs.version }}"
+          $payload = Get-ChildItem -Path $dir -Filter "OpenCode-Rune-*-windows-x64.tar.zst" | Select-Object -First 1
+          $setup = Get-ChildItem -Path $dir -Filter "OpenCode-Rune-*-windows-x64-setup.exe" | Select-Object -First 1
+          $assets = @((Join-Path $dir "latest.json"), $payload.FullName)
+          if ($setup) { $assets += $setup.FullName }
+          $exists = gh release view $tag --repo "${{ github.repository }}" --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0 -and $exists) {
+            gh release upload $tag @assets --repo "${{ github.repository }}" --clobber
+          } else {
+            gh release create $tag @assets --repo "${{ github.repository }}" --title "SpySwitch ${{ steps.upstream.outputs.version }}" --notes "Modded SpySwitch build of OpenCode ${{ steps.upstream.outputs.version }}."
+          }
+
+      - name: Commit synced tree and overlay base
+        if: steps.existing.outputs.published == 'false' || inputs.force == true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git config user.name "spyswitch-bot"
+          git config user.email "spyswitch-bot@users.noreply.github.com"
+          git add scripts/spyswitch/overlay.json spyswitch-overlay spyswitch-rust
+          if (git diff --cached --quiet) { Write-Host "No source changes to commit"; exit 0 }
+          git commit -m "chore(spyswitch): sync OpenCode ${{ steps.upstream.outputs.version }} overlay"
+          git push

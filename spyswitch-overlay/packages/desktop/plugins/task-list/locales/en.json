@@ -1,0 +1,6 @@
+{
+  "title": "Task list",
+  "description": "The session's latest todo checklist",
+  "loading": "Loading tasks\u2026",
+  "empty": "No tasks yet. The session's checklist will appear here."
+}

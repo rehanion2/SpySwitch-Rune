@@ -1,0 +1,7 @@
+#:schema ../plugin.schema.json
+id = "later"
+name = "Later"
+version = "1.0.0"
+contract = "1.0"
+description = "Slash commands for scheduled prompts (delays, clock times, dates, recurring, list/cancel/pause/resume) and prompts queued for after the current run's successful completion: /later, /schedule, /at, /scheduled"
+capabilities = ["server-write"]

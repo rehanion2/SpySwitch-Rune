@@ -1,0 +1,19 @@
+#:schema ../plugin.schema.json
+id = "discord"
+name = "Discord"
+version = "1.0.0"
+contract = "1.24"
+description = "Connect Discord bots, export sessions to locked server channels, and mirror session messages to the primary channel"
+capabilities = ["network", "secrets"]
+
+[[stores]]
+name = "bots"
+
+[[stores]]
+name = "exports"
+
+[[stores]]
+name = "cursors"
+
+[[stores]]
+name = "prefs"
